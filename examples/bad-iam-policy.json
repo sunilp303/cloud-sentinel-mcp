@@ -1,0 +1,37 @@
+{
+  "_comment": "Example: IAM policy with INTENTIONAL misconfigurations. Use with analyze_iam_policy MCP tool.",
+  "_issues": {
+    "IAM-001": "CRITICAL — Action:* on Resource:* (full admin)",
+    "IAM-003": "HIGH — iam:PassRole on Resource:* without Condition",
+    "IAM-006": "HIGH — iam:PassRole without PassedToService condition"
+  },
+  "Version": "2012-10-17",
+  "Id": "overly-permissive-policy",
+  "Statement": [
+    {
+      "Sid": "FullAdminAccess",
+      "Effect": "Allow",
+      "Action": "*",
+      "Resource": "*"
+    },
+    {
+      "Sid": "PassAnyRole",
+      "Effect": "Allow",
+      "Action": [
+        "iam:PassRole",
+        "iam:CreateUser",
+        "iam:AttachRolePolicy"
+      ],
+      "Resource": "*"
+    },
+    {
+      "Sid": "DeleteAnyS3Object",
+      "Effect": "Allow",
+      "Action": [
+        "s3:DeleteObject",
+        "s3:DeleteBucket"
+      ],
+      "Resource": "*"
+    }
+  ]
+}

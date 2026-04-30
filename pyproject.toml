@@ -1,0 +1,52 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "cloud-sentinel-mcp"
+version = "0.1.0"
+description = "AI-native Cloud Security Posture analyzer via MCP — scan K8s manifests, Dockerfiles, and IAM policies for misconfigurations"
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+keywords = ["mcp", "security", "kubernetes", "devops", "cloud", "sre"]
+dependencies = [
+    "mcp>=1.0",
+    "pydantic>=2.0",
+    "pyyaml>=6.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0",
+    "pytest-cov>=5.0",
+    "ruff>=0.4",
+    "mypy>=1.10",
+    "types-PyYAML>=6.0",
+]
+
+[project.scripts]
+cloud-sentinel = "cloud_sentinel.server:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/cloud_sentinel"]
+
+[tool.ruff]
+line-length = 100
+src = ["src"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM"]
+ignore = ["E501"]
+
+[tool.mypy]
+python_version = "3.11"
+strict = true
+packages = ["cloud_sentinel"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "--cov=cloud_sentinel --cov-report=term-missing --cov-fail-under=80"
+
+[tool.coverage.run]
+source = ["src"]

@@ -1,0 +1,117 @@
+{
+  "_comment": "Example: Blast radius analysis scenarios. Pass service_name values to estimate_blast_radius MCP tool.",
+  "_usage": "Ask Claude: 'Use estimate_blast_radius to analyze payment-service' — or any service_name below.",
+
+  "service_topology": {
+    "tier-0 (CRITICAL — 100% user impact)": [
+      "auth-service",
+      "api-gateway",
+      "database-primary"
+    ],
+    "tier-1 (HIGH — 30-80% user impact)": [
+      "payment-service",
+      "order-service",
+      "user-service",
+      "cache-cluster",
+      "message-broker",
+      "web-frontend",
+      "mobile-app"
+    ],
+    "tier-2 (MEDIUM — 10-45% user impact)": [
+      "inventory-service",
+      "fulfillment-service",
+      "notification-service",
+      "invoice-service",
+      "fraud-detection",
+      "profile-service"
+    ],
+    "tier-3 (LOW — 5-20% user impact)": [
+      "recommendation-engine",
+      "analytics-service"
+    ]
+  },
+
+  "example_scenarios": [
+    {
+      "service_name": "database-primary",
+      "tier": "tier-0",
+      "why_interesting": "Upstream dependency of auth-service, user-service, payment-service, order-service, and inventory-service — a single database failure cascades to the entire platform.",
+      "expected_findings": {
+        "BR-001": "CRITICAL — tier-0, 100% user impact",
+        "BR-002": "MEDIUM/LOW per downstream service (5 direct + many transitive)",
+        "BR-003": "CRITICAL — SLO breach: >= 50% user impact triggers immediate incident"
+      }
+    },
+    {
+      "service_name": "payment-service",
+      "tier": "tier-1",
+      "why_interesting": "Affects order-service, invoice-service, and fraud-detection directly. Demonstrates a mid-tier cascade where 45% of users lose checkout capability.",
+      "expected_findings": {
+        "BR-001": "HIGH — tier-1, 45% user impact",
+        "BR-002": "MEDIUM for order-service (tier-1), LOW for invoice-service/fraud-detection (tier-2)",
+        "BR-003": "Not triggered — impact < 50%"
+      }
+    },
+    {
+      "service_name": "auth-service",
+      "tier": "tier-0",
+      "why_interesting": "Gateway to all other services. api-gateway, user-service, payment-service, and notification-service all depend on it — the broadest fan-out in the graph.",
+      "expected_findings": {
+        "BR-001": "CRITICAL — tier-0, 100% user impact",
+        "BR-002": "One finding per transitive dependent (api-gateway, web-frontend, mobile-app, user-service, ...)",
+        "BR-003": "CRITICAL — SLO breach"
+      }
+    },
+    {
+      "service_name": "notification-service",
+      "tier": "tier-2",
+      "why_interesting": "Leaf node with no downstream dependents — failure is isolated. Shows a well-isolated service with low blast radius.",
+      "expected_findings": {
+        "BR-001": "MEDIUM — tier-2, 15% user impact",
+        "BR-002": "None — no downstream services",
+        "BR-003": "Not triggered — impact < 50%"
+      }
+    },
+    {
+      "service_name": "cache-cluster",
+      "tier": "tier-1",
+      "why_interesting": "Affects api-gateway, auth-service, and recommendation-engine. Demonstrates how infrastructure components (caches) can cascade into user-facing services.",
+      "expected_findings": {
+        "BR-001": "HIGH — tier-1, 80% user impact",
+        "BR-002": "MEDIUM for api-gateway/auth-service (tier-0/1), LOW for recommendation-engine (tier-3)",
+        "BR-003": "CRITICAL — SLO breach: >= 50% user impact"
+      }
+    },
+    {
+      "service_name": "analytics-service",
+      "tier": "tier-3",
+      "why_interesting": "Completely isolated leaf node. Low criticality, 5% impact — ideal candidate for graceful degradation without incident declaration.",
+      "expected_findings": {
+        "BR-001": "LOW — tier-3, 5% user impact",
+        "BR-002": "None — no downstream services",
+        "BR-003": "Not triggered"
+      }
+    }
+  ],
+
+  "dependency_graph": {
+    "auth-service":       ["api-gateway", "user-service", "payment-service", "notification-service"],
+    "api-gateway":        ["web-frontend", "mobile-app"],
+    "payment-service":    ["order-service", "invoice-service", "fraud-detection"],
+    "order-service":      ["inventory-service", "fulfillment-service", "notification-service"],
+    "user-service":       ["profile-service", "recommendation-engine"],
+    "database-primary":   ["auth-service", "user-service", "payment-service", "order-service", "inventory-service"],
+    "message-broker":     ["notification-service", "fulfillment-service", "analytics-service"],
+    "cache-cluster":      ["api-gateway", "auth-service", "recommendation-engine"],
+    "inventory-service":  ["fulfillment-service"],
+    "fraud-detection":    ["payment-service"],
+    "recommendation-engine": ["web-frontend"],
+    "notification-service":  [],
+    "fulfillment-service":   [],
+    "invoice-service":       [],
+    "profile-service":       [],
+    "web-frontend":          [],
+    "mobile-app":            [],
+    "analytics-service":     []
+  }
+}

@@ -1,0 +1,60 @@
+# Example: Kubernetes Deployment with INTENTIONAL security misconfigurations
+# Use this with the analyze_kubernetes_manifest MCP tool to see findings.
+# DO NOT deploy this to production.
+#
+# Issues present (for educational purposes):
+#   K8S-SEC-001 CRITICAL — privileged: true
+#   K8S-SEC-002 CRITICAL — running as root (runAsUser: 0)
+#   K8S-SEC-003 HIGH     — no resource limits
+#   K8S-SEC-004 HIGH     — automountServiceAccountToken not disabled
+#   K8S-SEC-005 MEDIUM   — no readOnlyRootFilesystem
+#   K8S-SEC-006 MEDIUM   — no liveness/readiness probes
+#   K8S-SEC-007 LOW      — image uses :latest tag
+#   K8S-SEC-009 HIGH     — allowPrivilegeEscalation not disabled
+
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: vulnerable-app
+  namespace: default
+  labels:
+    app: vulnerable-app
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: vulnerable-app
+  template:
+    metadata:
+      labels:
+        app: vulnerable-app
+    spec:
+      # ISSUE K8S-SEC-004: service account token automatically mounted
+      # automountServiceAccountToken: false  <-- should be set
+      containers:
+        - name: app
+          image: myorg/myapp:latest  # ISSUE K8S-SEC-007: mutable :latest tag
+          ports:
+            - containerPort: 8080
+          # ISSUE K8S-SEC-003: no resource limits defined
+          # resources:
+          #   limits:
+          #     cpu: "500m"
+          #     memory: "256Mi"
+          securityContext:
+            privileged: true                  # ISSUE K8S-SEC-001: CRITICAL
+            runAsUser: 0                      # ISSUE K8S-SEC-002: running as root
+            allowPrivilegeEscalation: true    # ISSUE K8S-SEC-009: HIGH
+            readOnlyRootFilesystem: false     # ISSUE K8S-SEC-005: writable filesystem
+          # ISSUE K8S-SEC-006: no health probes
+          # livenessProbe:
+          #   httpGet:
+          #     path: /healthz
+          #     port: 8080
+          # readinessProbe:
+          #   httpGet:
+          #     path: /ready
+          #     port: 8080
+          env:
+            - name: LOG_LEVEL
+              value: "info"

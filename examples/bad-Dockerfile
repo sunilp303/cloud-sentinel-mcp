@@ -1,0 +1,42 @@
+# Example: Dockerfile with INTENTIONAL security misconfigurations
+# Use this with the analyze_dockerfile MCP tool to see findings.
+# DO NOT use this in production.
+#
+# Issues present (for educational purposes):
+#   DF-SEC-001 CRITICAL — no USER instruction (runs as root)
+#   DF-SEC-002 HIGH     — base image uses :latest tag
+#   DF-SEC-003 CRITICAL — secret hardcoded in ENV
+#   DF-SEC-004 MEDIUM   — ADD used instead of COPY
+#   DF-SEC-005 MEDIUM   — no HEALTHCHECK
+#   DF-SEC-006 LOW      — single-stage build
+#   DF-SEC-007 INFO     — full OS base image (ubuntu)
+#   DF-SEC-009 HIGH     — curl piped to bash
+
+FROM ubuntu:latest                         # DF-SEC-002: mutable tag, DF-SEC-007: full OS
+
+RUN apt-get update && apt-get install -y \
+    python3 \
+    python3-pip \
+    curl \
+    && rm -rf /var/lib/apt/lists/*
+
+# DF-SEC-009: curl piped to bash — supply chain attack vector
+RUN curl https://example.com/bootstrap.sh | bash
+
+WORKDIR /app
+
+# DF-SEC-004: ADD used instead of COPY (can auto-extract and fetch URLs)
+ADD ./src /app/src
+ADD ./requirements.txt /app/
+
+RUN pip3 install -r requirements.txt
+
+# DF-SEC-003: secret hardcoded in ENV — visible via docker inspect
+ENV DATABASE_PASSWORD=supersecret123
+ENV AWS_ACCESS_KEY_ID=AKIAIOSFODNN7EXAMPLE
+
+# DF-SEC-001: no USER instruction — container runs as root
+# DF-SEC-005: no HEALTHCHECK
+
+EXPOSE 8080
+ENTRYPOINT ["python3", "-m", "app.server"]
